@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 Degen Digit Hunt - Bet. Guess. Win!</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #00ff88;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px #00ff88, 0 0 20px #00ff88, 0 0 30px #00ff88;
+            }
+            to {
+                text-shadow: 0 0 20px #00ff88, 0 0 30px #00ff88, 0 0 40px #00ff88;
+            }
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #00ff88;
+        }
+
+        .tagline {
+            color: #66ffaa;
+            font-size: 1.1em;
+            font-style: italic;
+        }
+
+        .card {
+            background: rgba(26, 31, 58, 0.8);
+            border: 2px solid #00ff88;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .wallet-section {
+            text-align: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #0a0e27;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.6);
+        }
+
+        button:disabled {
+            background: #444;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .wallet-address {
+            color: #66ffaa;
+            font-size: 0.9em;
+            margin-top: 10px;
+            word-break: break-all;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(0, 255, 136, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #66ffaa;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .digit-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .digit-btn {
+            aspect-ratio: 1;
+            font-size: 1.5em;
+            padding: 0;
+            position: relative;
+        }
+
+        .digit-btn.selected {
+            background: #ff6b00;
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.8);
+        }
+
+        .digit-count {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 0.5em;
+            padding: 2px 5px;
+            border-radius: 5px;
+        }
+
+        .bet-section {
+            text-align: center;
+        }
+
+        .bet-amount {
+            font-size: 1.2em;
+            color: #00ff88;
+            margin: 15px 0;
+        }
+
+        #placeBetBtn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.3em;
+            margin-top: 10px;
+        }
+
+        #revealBtn {
+            width: 100%;
+            background: linear-gradient(135deg, #ff6b00 0%, #ff4500 100%);
+            margin-top: 10px;
+        }
+
+        .results-section {
+            text-align: center;
+        }
+
+        .winning-digit {
+            font-size: 4em;
+            margin: 20px 0;
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .winners-list {
+            margin-top: 20px;
+        }
+
+        .winner-item {
+            background: rgba(0, 255, 136, 0.1);
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .tweet-btn {
+            background: linear-gradient(135deg, #1da1f2 0%, #0d8bd9 100%);
+            margin-top: 15px;
+        }
+
+        .no-winners {
+            color: #ff6b00;
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+
+        .rollover-badge {
+            background: #ff6b00;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            padding: 10px;
+            border-radius: 5px;
+            color: #ff6666;
+            margin: 10px 0;
+        }
+
+        .success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #66ffaa;
+            font-size: 0.9em;
+        }
+
+        .powered-by {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 255, 136, 0.05);
+            border-radius: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            .digit-grid {
+                gap: 5px;
+            }
+            .digit-btn {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎲 Degen Digit Hunt</h1>
+            <p class="tagline">Bet 0.001 ETH • Guess a Digit • Win the Pot!</p>
+        </header>
+
+        <!-- Wallet Connection -->
+        <div class="card wallet-section">
+            <button id="connectWalletBtn">🦊 Connect MetaMask</button>
+            <div id="walletInfo" class="hidden">
+                <div class="wallet-address">Connected: <span id="userAddress"></span></div>
+            </div>
+        </div>
+
+        <!-- Game Stats -->
+        <div class="card" id="statsCard" class="hidden">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">💰 Current Pot</div>
+                    <div class="stat-value" id="potAmount">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">🎯 Hunters</div>
+                    <div class="stat-value" id="huntersCount">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">🔢 Round</div>
+                    <div class="stat-value" id="roundNumber">1</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">📊 Status</div>
+                    <div class="stat-value" id="roundStatus">Active</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Betting Interface -->
+        <div class="card bet-section" id="bettingCard" class="hidden">
+            <h2>🎯 Pick Your Digit</h2>
+            <div class="digit-grid" id="digitGrid">
+                <!-- Digits 0-9 will be generated here -->
+            </div>
+            <div class="bet-amount">Bet Amount: <strong>0.001 ETH</strong></div>
+            <button id="placeBetBtn" disabled>Place Bet & Lock Guess</button>
+            <div id="betMessage" class="hidden"></div>
+        </div>
+
+        <!-- Reveal Section (Owner Only) -->
+        <div class="card" id="revealCard" class="hidden">
+            <button id="revealBtn">🎰 Reveal Winning Digit</button>
+            <p style="font-size: 0.8em; margin-top: 10px; color: #66ffaa;">Owner only - Reveals the winning digit</p>
+        </div>
+
+        <!-- Results Section -->
+        <div class="card results-section" id="resultsCard" class="hidden">
+            <h2>🎉 Round Results</h2>
+            <div class="winning-digit">Winning Digit: <span id="winningDigit">?</span></div>
+            <div id="winnersSection"></div>
+            <button id="tweetBtn" class="tweet-btn hidden">🐦 Tweet Your Win!</button>
+            <button id="nextRoundBtn" class="hidden">➡️ Start New Round</button>
+        </div>
+
+        <!-- Powered By -->
+        <div class="card powered-by">
+            <strong>⚡ Powered by Pyth Entropy</strong>
+            <p style="font-size: 0.9em; margin-top: 5px; color: #66ffaa;">
+                Verifiable on-chain randomness for fair gaming
+            </p>
+        </div>
+
+        <footer>
+            <p>Built for ETHOnline 2025 🚀</p>
+            <p style="margin-top: 5px;">Targeting Pyth Network "Best Use of Pyth Entropy" Prize</p>
+        </footer>
+    </div>
+
+    <script>
+        // Contract Configuration
+        const CONTRACT_ADDRESS = 'YOUR_CONTRACT_ADDRESS_HERE'; // Replace after deployment
+        const CONTRACT_ABI = [
+            "function placeBet(uint8 guess) external payable",
+            "function revealRoundSimple() external",
+            "function getCurrentRoundStatus() external view returns (uint256 roundId, uint256 totalBets, uint256 potAmount, bool revealed)",
+            "function getRoundInfo(uint256 roundId) external view returns (uint256 totalBets, uint256 potAmount, uint8 winningDigit, bool revealed, uint256 winnersCount, uint256 payoutPerWinner)",
+            "function getPlayerGuess(uint256 roundId, address player) external view returns (uint8)",
+            "function getRoundWinners(uint256 roundId) external view returns (address[] memory)",
+            "function currentRound() external view returns (uint256)",
+            "function owner() external view returns (address)",
+            "event BetPlaced(uint256 indexed roundId, address indexed player, uint8 guess, uint256 betAmount, uint256 newPotTotal)",
+            "event RoundRevealed(uint256 indexed roundId, uint8 winningDigit, uint256 potAmount, uint256 winnersCount, uint256 payoutPerWinner, bytes32 entropyUsed)",
+            "event WinnerPaid(uint256 indexed roundId, address indexed winner, uint256 amount, uint8 guess)"
+        ];
+
+        const BET_AMOUNT = '0.001';
+
+        // Global State
+        let provider;
+        let signer;
+        let contract;
+        let userAddress;
+        let currentRound = 1;
+        let selectedDigit = null;
+        let isOwner = false;
+
+        // Initialize
+        window.addEventListener('load', async () => {
+            setupDigitGrid();
+            checkIfWalletConnected();
+        });
+
+        // Setup digit buttons (0-9)
+        function setupDigitGrid() {
+            const grid = document.getElementById('digitGrid');
+            for (let i = 0; i < 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'digit-btn';
+                btn.textContent = i;
+                btn.onclick = () => selectDigit(i);
+                grid.appendChild(btn);
+            }
+        }
+
+        // Select a digit
+        function selectDigit(digit) {
+            selectedDigit = digit;
+            document.querySelectorAll('.digit-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+            document.getElementById('placeBetBtn').disabled = false;
+        }
+
+        // Check if wallet is already connected
+        async function checkIfWalletConnected() {
+            if (typeof window.ethereum !== 'undefined') {
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) {
+                    connectWallet();
+                }
+            }
+        }
+
+        // Connect Wallet
+        document.getElementById('connectWalletBtn').addEventListener('click', connectWallet);
+
+        async function connectWallet() {
+            try {
+                if (typeof window.ethereum === 'undefined') {
+                    alert('Please install MetaMask!');
+                    return;
+                }
+
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+                userAddress = await signer.getAddress();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                // Update UI
+                document.getElementById('userAddress').textContent = 
+                    userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
+                document.getElementById('walletInfo').classList.remove('hidden');
+                document.getElementById('connectWalletBtn').classList.add('hidden');
+                document.getElementById('statsCard').classList.remove('hidden');
+                document.getElementById('bettingCard').classList.remove('hidden');
+
+                // Check if user is owner
+                const ownerAddress = await contract.owner();
+                isOwner = userAddress.toLowerCase() === ownerAddress.toLowerCase();
+                if (isOwner) {
+                    document.getElementById('revealCard').classList.remove('hidden');
+                }
+
+                // Load game state
+                await updateGameState();
+
+                // Listen for events
+                listenToEvents();
+
+                // Auto-refresh every 5 seconds
+                setInterval(updateGameState, 5000);
+
+            } catch (error) {
+                console.error('Wallet connection error:', error);
+                showError('Failed to connect wallet: ' + error.message);
+            }
+        }
+
+        // Update game state
+        async function updateGameState() {
+            try {
+                const status = await contract.getCurrentRoundStatus();
+                currentRound = status.roundId.toNumber();
+                
+                document.getElementById('roundNumber').textContent = currentRound;
+                document.getElementById('potAmount').textContent = 
+                    parseFloat(ethers.utils.formatEther(status.potAmount)).toFixed(4) + ' Ξ';
+                document.getElementById('huntersCount').textContent = status.totalBets.toNumber();
+                document.getElementById('roundStatus').textContent = status.revealed ? 'Revealed' : 'Active';
+
+                // Check if round is revealed
+                if (status.revealed) {
+                    await showResults(currentRound);
+                    document.getElementById('bettingCard').classList.add('hidden');
+                } else {
+                    document.getElementById('resultsCard').classList.add('hidden');
+                    document.getElementById('bettingCard').classList.remove('hidden');
+                }
+
+                // Check if user already bet
+                const userGuess = await contract.getPlayerGuess(currentRound, userAddress);
+                if (userGuess > 0) {
+                    selectDigit(userGuess);
+                    document.getElementById('placeBetBtn').disabled = true;
+                    document.getElementById('placeBetBtn').textContent = 'Already Bet on ' + userGuess;
+                }
+
+            } catch (error) {
+                console.error('Error updating game state:', error);
+            }
+        }
+
+        // Place bet
+        document.getElementById('placeBetBtn').addEventListener('click', async () => {
+            if (selectedDigit === null) {
+                showError('Please select a digit!');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('placeBetBtn');
+                btn.disabled = true;
+                btn.textContent = 'Placing Bet...';
+
+                const tx = await contract.placeBet(selectedDigit, {
+                    value: ethers.utils.parseEther(BET_AMOUNT)
+                });
+
+                showSuccess('Transaction sent! Waiting for confirmation...');
+                await tx.wait();
+
+                showSuccess(`✅ Bet placed on digit ${selectedDigit}! Good luck!`);
+                btn.textContent = 'Already Bet on ' + selectedDigit;
+
+                await updateGameState();
+
+            } catch (error) {
+                console.error('Bet error:', error);
+                showError('Failed to place bet: ' + error.message);
+                document.getElementById('placeBetBtn').disabled = false;
+                document.getElementById('placeBetBtn').textContent = 'Place Bet & Lock Guess';
+            }
+        });
+
+        // Reveal round (owner only)
+        document.getElementById('revealBtn').addEventListener('click', async () => {
+            try {
+                const btn = document.getElementById('revealBtn');
+                btn.disabled = true;
+                btn.textContent = 'Revealing...';
+
+                const tx = await contract.revealRoundSimple();
+                showSuccess('Revealing winning digit...');
+                await tx.wait();
+
+                showSuccess('✅ Round revealed!');
+                await updateGameState();
+
+                btn.disabled = false;
+                btn.textContent = '🎰 Reveal Winning Digit';
+
+            } catch (error) {
+                console.error('Reveal error:', error);
+                showError('Failed to reveal: ' + error.message);
+                document.getElementById('revealBtn').disabled = false;
+                document.getElementById('revealBtn').textContent = '🎰 Reveal Winning Digit';
+            }
+        });
+
+        // Show results
+        async function showResults(roundId) {
+            try {
+                const info = await contract.getRoundInfo(roundId);
+                const winners = await contract.getRoundWinners(roundId);
+
+                document.getElementById('winningDigit').textContent = info.winningDigit;
+                document.getElementById('resultsCard').classList.remove('hidden');
+
+                const winnersSection = document.getElementById('winnersSection');
+                
+                if (winners.length === 0) {
+                    winnersSection.innerHTML = `
+                        <div class="no-winners">
+                            😢 No winners this round!
+                            <div class="rollover-badge">Pot rolls over to next round!</div>
+                        </div>
+                    `;
+                } else {
+                    const payoutEth = parseFloat(ethers.utils.formatEther(info.payoutPerWinner)).toFixed(4);
+                    let html = `<div class="winners-list"><h3>🏆 Winners (${winners.length})</h3>`;
+                    
+                    for (const winner of winners) {
+                        const isMe = winner.toLowerCase() === userAddress.toLowerCase();
+                        html += `
+                            <div class="winner-item">
+                                ${isMe ? '🎉 YOU WON! 🎉 ' : ''}
+                                ${winner.slice(0, 6)}...${winner.slice(-4)} 
+                                → ${payoutEth} Ξ
+                            </div>
+                        `;
+                        
+                        if (isMe) {
+                            document.getElementById('tweetBtn').classList.remove('hidden');
+                            document.getElementById('tweetBtn').onclick = () => tweetWin(payoutEth, info.potAmount);
+                        }
+                    }
+                    
+                    html += '</div>';
+                    winnersSection.innerHTML = html;
+                }
+
+            } catch (error) {
+                console.error('Error showing results:', error);
+            }
+        }
+
+        // Tweet win
+        function tweetWin(payout, totalPot) {
+            const potEth = parseFloat(ethers.utils.formatEther(totalPot)).toFixed(4);
+            const text = `🎲 I just won ${payout} ETH on Degen Digit Hunt! 💰\n\nPot was ${potEth} ETH!\n\n🎯 Guess the digit, win the pot!\n\nBuilt with @PythNetwork Entropy for ETHOnline 2025\n\n#DegenDigitHunt #ETHOnline #PythEntropy`;
+            const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        // Listen to contract events
+        function listenToEvents() {
+            contract.on('BetPlaced', (roundId, player, guess, betAmount, newPotTotal) => {
+                if (roundId.toNumber() === currentRound) {
+                    updateGameState();
+                }
+            });
+
+            contract.on('RoundRevealed', (roundId, winningDigit, potAmount, winnersCount, payoutPerWinner) => {
+                if (roundId.toNumber() === currentRound) {
+                    updateGameState();
+                }
+            });
+        }
+
+        // Show error message
+        function showError(message) {
+            const msgDiv = document.getElementById('betMessage');
+            msgDiv.className = 'error';
+            msgDiv.textContent = message;
+            msgDiv.classList.remove('hidden');
+            setTimeout(() => msgDiv.classList.add('hidden'), 5000);
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const msgDiv = document.getElementById('betMessage');
+            msgDiv.className = 'success';
+            msgDiv.textContent = message;
+            msgDiv.classList.remove('hidden');
+            setTimeout(() => msgDiv.classList.add('hidden'), 5000);
+        }
+
+        // Handle network changes
+        if (window.ethereum) {
+            window.ethereum.on('chainChanged', () => window.location.reload());
+            window.ethereum.on('accountsChanged', () => window.location.reload());
+        }
+    </script>
+</body>
+</html>
